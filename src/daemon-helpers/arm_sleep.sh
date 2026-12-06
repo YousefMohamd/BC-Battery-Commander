@@ -75,6 +75,8 @@ if [ -n "$WARN_PCT" ] && [ "$WARN_PCT" -lt "$WARN_UPPER" ] 2>/dev/null && pmset 
     _bclm=$(bc_read_bclm 2>/dev/null) || _bclm=""
     if [ "$_bclm" = "10" ]; then
         log "Sleep on charger: battery ${WARN_PCT}% < limit ${WARN_UPPER}%, but BCLM=10 (holding) — lower risk, the hold persists through sleep"
+    elif [ "$_bclm" = "$WARN_UPPER" ]; then
+        log "Sleep on charger: battery ${WARN_PCT}% < limit ${WARN_UPPER}%, BCLM=${_bclm} is the standing SMC cap — the cap persists through sleep and charging stops at the limit"
     else
         log "WARNING: charging through sleep — Battery ${WARN_PCT}% < limit ${WARN_UPPER}%, charger attached, BCLM=${_bclm:-?} (charging), enforcement pauses during sleep, battery will charge past the limit — unplug or wait for stable hold before sleeping"
         notify "Battery Commander" "⚠ Charging through sleep: ${WARN_PCT}% < ${WARN_UPPER}%, charger attached — unplug or wait for hold before sleeping"
