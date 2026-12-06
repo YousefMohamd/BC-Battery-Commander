@@ -44,7 +44,8 @@ if [ -z "$_status_out" ] || ! printf '%s\n' "$_status_out" | grep -q '^Capacity:
 fi
 
 # 2. SMC Hold Check (Smart Logic) — BCLM is the hold-state indicator
-# (10 = holding, 100 = not holding). The limit % lives in config.
+# (10 = holding, 100 = not holding, UPPER = the standing SMC cap since
+# v1.7.2-cap — also holding). The limit % lives in config.
 if [ -z "$FAIL_REASON" ]; then
     UPPER=86
     if [ -f "$DASH/config" ]; then
@@ -72,10 +73,12 @@ if [ -z "$FAIL_REASON" ]; then
         PCT=""
     fi
 
-    # Holding = BCLM 10. If BCLM is unreadable, fall back to the NCR=14
-    # hint (secondary only — see the hold rule in display_state.sh).
+    # Holding = BCLM 10, or BCLM == UPPER (the standing SMC cap,
+    # v1.7.2-cap: the SMC holds at the limit itself). If BCLM is
+    # unreadable, fall back to the NCR=14 hint (secondary only — see
+    # the hold rule in display_state.sh).
     _holding=0
-    if [ "$BCLM" = "10" ]; then
+    if [ "$BCLM" = "10" ] || [ "$BCLM" = "$UPPER" ]; then
         _holding=1
     elif [ -z "$BCLM" ] && [ "$NCR" = "14" ]; then
         _holding=1
