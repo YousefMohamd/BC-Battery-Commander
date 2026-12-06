@@ -879,9 +879,16 @@ section_l2_overshoot() {
         if [ ! -f "$OVERSHOOT_STATE" ]; then
             if [ "$ISCHG" = "Yes" ]; then
                 log "LAYER2: overshoot detected (PCT=$PCT > UPPER+2=$_overshoot) — charging above the limit; the ladder owns the correction"
-            else
+            elif [ -n "${AMP:-}" ] && [ "$AMP" -gt 0 ] 2>/dev/null || { [ -n "${PREV_CUR_VAL:-}" ] && [ -n "${PREV_TICK_PCT:-}" ] && [ "$CUR" -gt "$PREV_CUR_VAL" ] 2>/dev/null && [ "$PREV_TICK_PCT" -gt "$_overshoot" ] 2>/dev/null; }; then
                 log "LAYER2: overshoot detected (PCT=$PCT > UPPER+2=$_overshoot) — starting a corrective discharge session (v1.6-ac on-AC actuator)"
                 _guardian_start_corrective watchdog-layer2 || true
+            else
+                # C2 symmetry (2026-12-06): an unconfirmed high read while
+                # holding (not charging, no current, no capacity rise) is
+                # a gauge re-estimate (e.g. 86 -> 89 at rest under the
+                # standing SMC cap) — log-only, never spend a corrective
+                # discharge on it.
+                log "LAYER2: overshoot read (PCT=$PCT > UPPER+2=$_overshoot) unconfirmed (not charging, no rise) — gauge re-estimate suspected; log-only"
             fi
         fi
         _set_overshoot_state
