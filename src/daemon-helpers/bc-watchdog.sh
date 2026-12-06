@@ -907,8 +907,9 @@ section_l2b_discharge_complete() {
 # LAYER 10 SMC<->config drift — MERGED into the single drift corrector.
 # (The design maps both L9 and L10 to this BCLM drift check; there is one
 # drift section, one state file, one alert path.)
-# Expected BCLM from config + %: PCT>=UPPER -> 10 (hold); PCT<=LOWER ->
-# 100 (resume); in-band -> no expectation (either state is legitimate).
+# Expected BCLM from config + % (v1.7.2-cap): PCT>=UPPER -> 10 (hold)
+# or UPPER itself (the standing SMC cap); PCT<=LOWER -> UPPER (charging
+# to the cap); in-band -> no expectation (either state is legitimate).
 # Actions: (1) if the config is wrong, fix it (bc_reapply_limit) — that is
 # the BC "reapply"; the enforcer does the actual BCLM write within 60 s.
 # (2) if BCLM disagrees for >300 s, log + notify (the enforcer is stuck
@@ -919,9 +920,9 @@ section_l2b_discharge_complete() {
 section_l3_drift() {
     local _expected _first _age
     if [ "$PCT" -ge "$LAST_UPPER" ]; then
-        _expected="10"
+        _expected="10|$LAST_UPPER"
     elif [ "$PCT" -le "$LAST_LOWER" ]; then
-        _expected="100"
+        _expected="$LAST_UPPER"
     else
         _expected=""
     fi
@@ -954,7 +955,9 @@ section_l3_drift() {
     if [ "${BCLM_UNREADABLE:-0}" = "1" ]; then
         return 0
     fi
-    if [ -z "$_expected" ] || [ "${BCLM:-}" = "$_expected" ]; then
+    _l3_ok=0
+    case "|$_expected|" in *"|${BCLM:-}|"*) _l3_ok=1 ;; esac
+    if [ -z "$_expected" ] || [ "$_l3_ok" = "1" ]; then
         if [ -f "$DRIFT_STATE" ]; then
             log "LAYER3: drift cleared (BCLM=${BCLM:-?} pct=$PCT cfg=$LAST_UPPER/$LAST_LOWER)"
             rm -f "$DRIFT_STATE"
