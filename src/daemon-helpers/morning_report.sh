@@ -234,7 +234,7 @@ if [ "$CUR_BCLM" = "10" ]; then
 elif [ "$CUR_BCLM" = "100" ]; then
     HOLD="not holding (BCLM=100)"
 else
-    HOLD="unknown (BCLM=$CUR_BCLM)"
+    case "$CUR_BCLM" in ''|*[!0-9]*) HOLD="unknown (BCLM=$CUR_BCLM)" ;; *) HOLD="SMC cap standing (BCLM=$CUR_BCLM)" ;; esac
 fi
 
 # Gauge-jump note: only if the last user Wake was RECENT (< 60 min ago) and
