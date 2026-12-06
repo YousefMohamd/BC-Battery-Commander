@@ -107,6 +107,32 @@ apply_profile() {
         apply_setting -a hibernatemode "$hibernate_mode" || errors=1
     fi
 
+    # Display sleep (2026-12-06): the awake profile must keep the screen
+    # on too — a machine that never sleeps but blanks its display after
+    # N minutes is not "always awake" to its user. Entering awake saves
+    # the current per-source displaysleep values once; any other
+    # profile restores them (the user's own setting is never lost).
+    if [ "$profile" = "awake" ]; then
+        if [ ! -f "$DASH/.displaysleep_saved" ]; then
+            _ds_line=$(pmset -g custom 2>/dev/null | awk '/^Battery Power:/{s="b"} /^AC Power:/{s="a"} /displaysleep/{print s, $2}')
+            _ds_ac=$(printf '%s\n' "$_ds_line" | awk '$1=="a"{print $2}')
+            _ds_batt=$(printf '%s\n' "$_ds_line" | awk '$1=="b"{print $2}')
+            case "$_ds_ac" in ''|*[!0-9]*) _ds_ac=10 ;; esac
+            case "$_ds_batt" in ''|*[!0-9]*) _ds_batt=10 ;; esac
+            printf '%s %s\n' "$_ds_ac" "$_ds_batt" > "$DASH/.displaysleep_saved" || true
+            log "displaysleep: saved AC=${_ds_ac}m Batt=${_ds_batt}m before awake"
+        fi
+        apply_setting -a displaysleep 0 || errors=1
+    elif [ -f "$DASH/.displaysleep_saved" ]; then
+        read -r _ds_ac _ds_batt < "$DASH/.displaysleep_saved" || true
+        case "${_ds_ac:-}" in ''|*[!0-9]*) _ds_ac=10 ;; esac
+        case "${_ds_batt:-}" in ''|*[!0-9]*) _ds_batt=10 ;; esac
+        apply_setting -c displaysleep "$_ds_ac" || errors=1
+        apply_setting -b displaysleep "$_ds_batt" || errors=1
+        rm -f "$DASH/.displaysleep_saved"
+        log "displaysleep: restored AC=${_ds_ac}m Batt=${_ds_batt}m"
+    fi
+
     [ "$errors" -eq 0 ] || fail "one or more pmset settings could not be applied"
 
     printf '%s\n' "$profile" > "$MODE_FILE.tmp.$$" || fail "could not write mode state"
