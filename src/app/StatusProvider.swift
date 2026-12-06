@@ -215,7 +215,7 @@ enum StatusProvider {
                 let t = intPart(v)
                 if isAllDigits(t) { s.temp = t }
             }
-            if let v = bcValue("BCLM"), v == "10" || v == "100" { s.bclm = v }
+            if let v = bcValue("BCLM"), isAllDigits(v) { s.bclm = v }
             if let v = bcValue("Backend") { s.backend = v }
         }
 
